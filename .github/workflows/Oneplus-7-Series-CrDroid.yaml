@@ -3,6 +3,25 @@ name: Build Oneplus 7 Series (CrDroid-AOSP A17)
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      config_debug_info:
+        description: "Set CONFIG_DEBUG_INFO in kernel defconfig"
+        required: false
+        type: choice
+        options:
+          - not_set
+          - enable
+          - disable
+        default: not_set
+      config_ksu_multi_manager:
+        description: "Set CONFIG_KSU_MULTI_MANAGER_SUPPORT in kernel defconfig"
+        required: false
+        type: choice
+        options:
+          - not_set
+          - enable
+          - disable
+        default: not_set
 
 env:
   # Device env
@@ -168,6 +187,33 @@ jobs:
 
       - name: 🛜 Patch Kernel of VPNHide
         uses: ./.github/workflows/patch-vpnhide
+
+      - name: ⚙️ Apply config options
+        run: |
+          set -euo pipefail
+          cd $GITHUB_WORKSPACE/device_kernel
+          apply_config() {
+            local key="$1" state="$2"
+            [ -z "$state" ] && state="not_set"
+            [ "$state" = "not_set" ] && return 0
+            local files
+            files=$(find . -type f -name "${{ env.DEFCONFIG_NAME }}" 2>/dev/null || true)
+            if [ -z "$files" ]; then
+              echo "No ${DEFCONFIG_NAME} files found."
+              return 0
+            fi
+            for f in $files; do
+              sed -i "/^CONFIG_${key}=/d; /^# CONFIG_${key} is not set$/d" "$f"
+              if [ "$state" = "enable" ]; then
+                echo "CONFIG_${key}=y" >> "$f"
+              else
+                echo "# CONFIG_${key} is not set" >> "$f"
+              fi
+            done
+            echo "Applied ${key}=${state} to $(printf '%s\n' "$files" | wc -l) file(s)."
+          }
+          apply_config "DEBUG_INFO" "${{ inputs.config_debug_info || 'not_set' }}"
+          apply_config "KSU_MULTI_MANAGER_SUPPORT" "${{ inputs.config_ksu_multi_manager || 'not_set' }}"
 
       - name: 🚀 Build Process
         uses: ./.github/workflows/build-process
