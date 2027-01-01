@@ -9,7 +9,7 @@ env:
   DEVICE_NAME : "Oneplus_7_Series_CrDroid"
   DEVICE_CODENAME : "RagnaR_Kernel"
 
-  CUSTOM_CMDS : "ARCH=arm64 CC=clang CROSS_COMPILE_COMPAT=aarch64-linux-android- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu- READELF=llvm-readelf LLVM_DIS=llvm-dis AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip LD=ld.lld HOSTCC=clang HOSTCXX=clang++ DTC=$GITHUB_WORKSPACE/device_kernel/scripts/dtc/dtc"
+  CUSTOM_CMDS : "ARCH=arm64 CC=clang CROSS_COMPILE_COMPAT=aarch64-linux-android- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu- READELF=llvm-readelf LLVM_DIS=llvm-dis AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip LD=ld.lld HOSTCC=clang HOSTCXX=clang++ DTC=$GITHUB_WORKSPACE/device_kernel/out/scripts/dtc/dtc"
   EXTRA_CMDS : "LLVM=1 LLVM_IAS=1"
 
   KERNEL_SOURCE : "https://github.com/beingsk5/crdroid.git"
@@ -171,10 +171,13 @@ jobs:
 
       - name: 🛠️ Build in-tree DTC
         run: |
+          set -e
           cd $GITHUB_WORKSPACE/device_kernel
           sudo apt-get update
-          sudo apt-get install -y flex bison
-          make scripts/dtc
+          sudo apt-get install -y flex bison libssl-dev libelf-dev
+          make O=out ARCH=arm64 ${{ env.DEFCONFIG_NAME }}
+          make O=out ARCH=arm64 scripts
+          ls -l out/scripts/dtc/dtc
 
       - name: 🚀 Build Process
         uses: ./.github/workflows/build-process
