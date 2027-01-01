@@ -169,16 +169,6 @@ jobs:
       - name: 🛜 Patch Kernel of VPNHide
         uses: ./.github/workflows/patch-vpnhide
 
-      - name: 🛠️ Build in-tree DTC
-        run: |
-          set -e
-          cd $GITHUB_WORKSPACE/device_kernel
-          sudo apt-get update
-          sudo apt-get install -y flex bison libssl-dev libelf-dev
-          make O=out ${{ env.CUSTOM_CMDS }} ${{ env.EXTRA_CMDS }} ${{ env.DEFCONFIG_NAME }}
-          make O=out ${{ env.CUSTOM_CMDS }} ${{ env.EXTRA_CMDS }} scripts
-          ls -l out/scripts/dtc/dtc
-
       - name: 🚀 Build Process
         uses: ./.github/workflows/build-process
 
