@@ -1,4 +1,4 @@
-name: Build Oneplus 7 Series (CrDroid-AOSP A16)
+name: Build Oneplus 7 Series (CrDroid-AOSP A17)
 
 on:
   workflow_call:
@@ -13,9 +13,9 @@ env:
   EXTRA_CMDS : "LLVM=1 LLVM_IAS=1"
 
   KERNEL_SOURCE : "https://github.com/beingsk5/crdroid.git"
-  KERNEL_BRANCH : "16.0"
+  KERNEL_BRANCH : "17.0"
 
-  CLANG_SOURCE : "https://github.com/beingsk5/Universal-link-mirror/releases/download/clang-r574158.tar.gz/clang-r574158.tar.gz"
+  CLANG_SOURCE : "https://github.com/beingsk5/Universal-link-mirror/releases/download/clang-r596125.tar.gz/clang-r596125.tar.gz"
   CLANG_BRANCH : ""
 
   GCC_GNU : false
@@ -32,8 +32,8 @@ env:
   KERNELSU_SOURCE : ""
   KERNELSU_BRANCH : ""
 
-  KERNELSU_AUTO_GET : "true"
-  KERNELSU_AUTO_FORK : "resukisu" # magic, rsuntk , next, resukisu and sukisu
+  KERNELSU_AUTO_GET : "true" # if u want easy setting kernelsu, u can true.
+  KERNELSU_AUTO_FORK : "bakasu" # xxksu, rsuntk, next, bakasu and sukisu
   
   SUSFS_ENABLE : true
   SUSFS_FIXED : false
@@ -62,6 +62,10 @@ env:
   SUSFS_PATCH_FIXED: "" # Fill in your patches here. If there are multiple patches, please separate them with a comma. Leave it blank if there isn't one. -> patch1,patch2
 
   REKERNEL_ENABLE: "false" # if u need Re:Kernel.
+  DROIDSPACES_ENABLE: "false" # if u need Droidspaces or LXC/Docker.
+  NOMOUNT_ENABLE: "true" # if u need NoMount.
+  FGETPRIORITY_ENABLE: "false" #if u need hide getpriority.
+  VPNHIDE_ENABLE: "false" #if u need hide vpn status.
 
   HOOK_METHOD: "syscall" # Manual hook method ->  syscall.
   HOOK_OLDER: "false" # contain backport older patch and syscall older patch.
@@ -88,10 +92,11 @@ env:
   MERGE_CONFIG_FILES: ""  # vendor/sm8150-perf_defconfig vendor/sm8150_defconfig
 
   FREE_MORE_SPACE: "false" # if u want get more space, enabled it.
+  PREFER_THINLTO: "true" # Prefer ThinLTO over Full LTO when supported (skips non-LTO/unsupported kernels).
 
 jobs:
   build-kernel:
-    name: Oneplus 7 Series (Based-AOSP A16)
+    name: Oneplus 7 Series (Based-AOSP A17)
     runs-on: ubuntu-latest # u can changed to ubuntu 22.04, and need container set ubuntu-latest
     # container: archlinux/archlinux:latest # if u need use arch linux -> archlinux/archlinux:latest or ubuntu 20.04 -> ubuntu:focal
     env:
@@ -101,7 +106,7 @@ jobs:
 
     steps:
       - name: ⏰ Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: ⌛️ Compilation environment preparation
         uses: ./.github/workflows/build-env
@@ -125,15 +130,44 @@ jobs:
           # Only ${{ env.DEVICE_NAME }} use it.
           cd $GITHUB_WORKSPACE/device_kernel
 
-          # Nothing
-          # Remove SuSFS from dcache
-          # sed -i '/#ifdef CONFIG_KSU_SUSFS/,/#endif/d' fs/dcache.c
+          # Install Some packages
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt update
+          sudo apt install libbpf-dev -y
 
+          # Install Pahole
+          sudo apt build-dep pahole
+          sudo apt install cmake libbpf-dev libdw-dev
+
+          git clone https://github.com/acmel/dwarves.git  --depth 1
+          cd dwarves
+          mkdir build && cd build
+
+          cmake -DCMAKE_BUILD_TYPE=Release ..
+          make -j$(nproc)
+          sudo make install
+          sudo ldconfig
+
+          pahole --version
+
+          cd ../../
       - name: 🧰 Patch Kernel of Re:Kernel
         uses: ./.github/workflows/patch-rekernel
 
+      - name: 💿 Patch Kernel of Droidspaces
+        uses: ./.github/workflows/patch-droidspaces
+
       - name: 🔒 Patch Kernel of Baseband Guard
         uses: ./.github/workflows/patch-baseband-guard
+
+      - name: 🛡️ Patch Kernel of NoMount
+        uses: ./.github/workflows/patch-nomount
+
+      - name: ⛔ Patch Kernel of fgetpriority
+        uses: ./.github/workflows/patch-fgetpriority
+
+      - name: 🛜 Patch Kernel of VPNHide
+        uses: ./.github/workflows/patch-vpnhide
 
       - name: 🚀 Build Process
         uses: ./.github/workflows/build-process
