@@ -38,57 +38,57 @@ runs:
           exit 1
         fi
 
-    - name: Get Packing Tools
-      shell: bash
-      run: |
-        set -euo pipefail
+    #- name: Get Packing Tools
+    #  shell: bash
+    #  run: |
+    #    set -euo pipefail
 
-        if [[ "${PACK_METHOD:-}" != "AnyKernel3" && "${PACK_METHOD:-}" != "MKBOOTIMG" ]]; then
-          echo "::error::Unsupported or missing PACK_METHOD: '${PACK_METHOD:-}'."
-          exit 1
-        fi
+    #    if [[ "${PACK_METHOD:-}" != "AnyKernel3" && "${PACK_METHOD:-}" != "MKBOOTIMG" ]]; then
+    #      echo "::error::Unsupported or missing PACK_METHOD: '${PACK_METHOD:-}'."
+    #      exit 1
+    #    fi
 
-        if [[ "$PACK_METHOD" == "AnyKernel3" ]]; then
-          cd "$GITHUB_WORKSPACE/device_kernel"
-          if [[ -d "AnyKernel3" ]]; then
-            echo "[+] Found AnyKernel3 in Kernel!"
-          else
-            git clone "$AK3_SOURCE" -b "$AK3_BRANCH" AnyKernel3 --depth=1
-          fi
-        fi
+     #   if [[ "$PACK_METHOD" == "AnyKernel3" ]]; then
+     #     cd "$GITHUB_WORKSPACE/device_kernel"
+     #     if [[ -d "AnyKernel3" ]]; then
+     #       echo "[+] Found AnyKernel3 in Kernel!"
+     #     else
+     #       git clone "$AK3_SOURCE" -b "$AK3_BRANCH" AnyKernel3 --depth=1
+     #     fi
+     #   fi
 
-        if [[ "$PACK_METHOD" == "MKBOOTIMG" || "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
-          cd "$GITHUB_WORKSPACE"
-          git clone https://android.googlesource.com/platform/system/tools/mkbootimg "$GITHUB_WORKSPACE/mkboottools" -b main-kernel-build-2024 --depth=1
-          "$CURLX" "$BOOT_SOURCE" "$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
-          echo "[+] Downloaded mkbootimg tools and boot image successfully!"
-        fi
+     #   if [[ "$PACK_METHOD" == "MKBOOTIMG" || "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
+     #     cd "$GITHUB_WORKSPACE"
+     #     git clone https://android.googlesource.com/platform/system/tools/mkbootimg "$GITHUB_WORKSPACE/mkboottools" -b main-kernel-build-2024 --depth=1
+     #     "$CURLX" "$BOOT_SOURCE" "$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
+     #     echo "[+] Downloaded mkbootimg tools and boot image successfully!"
+     #   fi
 
-        echo "PACK_METHOD=${PACK_METHOD}" >> "$GITHUB_ENV"
+     #   echo "PACK_METHOD=${PACK_METHOD}" >> "$GITHUB_ENV"
 
-    - name: Get DEFCONFIG
-      if: env.DEFCONFIG_SOURCE != '' || env.DEFCONFIG_FROM_BOOT == 'true' || env.DEFCONFIG_ORIGIN_IMAGE != ''
-      shell: bash
-      working-directory: device_kernel
-      run: |
-        set -euo pipefail
-        DEFCONFIG_OUT="arch/${KERNEL_ARCH}/configs/${DEFCONFIG_NAME}"
+    #- name: Get DEFCONFIG
+    #  if: env.DEFCONFIG_SOURCE != '' || env.DEFCONFIG_FROM_BOOT == 'true' || env.DEFCONFIG_ORIGIN_IMAGE != ''
+    #  shell: bash
+    #  working-directory: device_kernel
+    #  run: |
+    #    set -euo pipefail
+    #    DEFCONFIG_OUT="arch/${KERNEL_ARCH}/configs/${DEFCONFIG_NAME}"
 
-        if [[ -n "${DEFCONFIG_SOURCE:-}" ]]; then
-          "$CURLX" "$DEFCONFIG_SOURCE" "$DEFCONFIG_OUT"
-        elif [[ "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
-          BOOT_IMG="$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
-          if [[ ! -f "$BOOT_IMG" ]]; then
-            echo "::error::Boot image not found at $BOOT_IMG."
-            exit 1
-          fi
-          "$GITHUB_WORKSPACE/mkboottools/unpack_bootimg.py" --boot_img "$BOOT_IMG" --out "$GITHUB_WORKSPACE/out"
-          mv "$GITHUB_WORKSPACE/out/kernel" "$GITHUB_WORKSPACE/device_kernel/Image"
-          ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
-        elif [[ -n "${DEFCONFIG_ORIGIN_IMAGE:-}" ]]; then
-          "$CURLX" "$DEFCONFIG_ORIGIN_IMAGE" ./Image
-          ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
-        fi
+    #    if [[ -n "${DEFCONFIG_SOURCE:-}" ]]; then
+    #      "$CURLX" "$DEFCONFIG_SOURCE" "$DEFCONFIG_OUT"
+    #    elif [[ "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
+    #      BOOT_IMG="$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
+    #      if [[ ! -f "$BOOT_IMG" ]]; then
+    #        echo "::error::Boot image not found at $BOOT_IMG."
+    #        exit 1
+    #      fi
+    #      "$GITHUB_WORKSPACE/mkboottools/unpack_bootimg.py" --boot_img "$BOOT_IMG" --out "$GITHUB_WORKSPACE/out"
+    #      mv "$GITHUB_WORKSPACE/out/kernel" "$GITHUB_WORKSPACE/device_kernel/Image"
+    #      ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
+    #    elif [[ -n "${DEFCONFIG_ORIGIN_IMAGE:-}" ]]; then
+    #      "$CURLX" "$DEFCONFIG_ORIGIN_IMAGE" ./Image
+    #      ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
+    #    fi
 
     - name: Clean KernelSU and Hook
       shell: bash
