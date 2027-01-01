@@ -66,29 +66,29 @@ runs:
 
      #   echo "PACK_METHOD=${PACK_METHOD}" >> "$GITHUB_ENV"
 
-    - name: Get DEFCONFIG
-      if: env.DEFCONFIG_SOURCE != '' || env.DEFCONFIG_FROM_BOOT == 'true' || env.DEFCONFIG_ORIGIN_IMAGE != ''
-      shell: bash
-      working-directory: device_kernel
-      run: |
-        set -euo pipefail
-        DEFCONFIG_OUT="arch/${KERNEL_ARCH}/configs/${DEFCONFIG_NAME}"
+    #- name: Get DEFCONFIG
+    #  if: env.DEFCONFIG_SOURCE != '' || env.DEFCONFIG_FROM_BOOT == 'true' || env.DEFCONFIG_ORIGIN_IMAGE != ''
+    #  shell: bash
+    #  working-directory: device_kernel
+    #  run: |
+    #    set -euo pipefail
+    #    DEFCONFIG_OUT="arch/${KERNEL_ARCH}/configs/${DEFCONFIG_NAME}"
 
-        if [[ -n "${DEFCONFIG_SOURCE:-}" ]]; then
-          "$CURLX" "$DEFCONFIG_SOURCE" "$DEFCONFIG_OUT"
-        elif [[ "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
-          BOOT_IMG="$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
-          if [[ ! -f "$BOOT_IMG" ]]; then
-            echo "::error::Boot image not found at $BOOT_IMG."
-            exit 1
-          fi
-          "$GITHUB_WORKSPACE/mkboottools/unpack_bootimg.py" --boot_img "$BOOT_IMG" --out "$GITHUB_WORKSPACE/out"
-          mv "$GITHUB_WORKSPACE/out/kernel" "$GITHUB_WORKSPACE/device_kernel/Image"
-          ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
-        elif [[ -n "${DEFCONFIG_ORIGIN_IMAGE:-}" ]]; then
-          "$CURLX" "$DEFCONFIG_ORIGIN_IMAGE" ./Image
-          ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
-        fi
+    #    if [[ -n "${DEFCONFIG_SOURCE:-}" ]]; then
+    #      "$CURLX" "$DEFCONFIG_SOURCE" "$DEFCONFIG_OUT"
+    #    elif [[ "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
+    #      BOOT_IMG="$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
+    #      if [[ ! -f "$BOOT_IMG" ]]; then
+    #        echo "::error::Boot image not found at $BOOT_IMG."
+    #        exit 1
+    #      fi
+    #      "$GITHUB_WORKSPACE/mkboottools/unpack_bootimg.py" --boot_img "$BOOT_IMG" --out "$GITHUB_WORKSPACE/out"
+    #      mv "$GITHUB_WORKSPACE/out/kernel" "$GITHUB_WORKSPACE/device_kernel/Image"
+    #      ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
+    #    elif [[ -n "${DEFCONFIG_ORIGIN_IMAGE:-}" ]]; then
+    #      "$CURLX" "$DEFCONFIG_ORIGIN_IMAGE" ./Image
+    #      ./scripts/extract-ikconfig ./Image > "$DEFCONFIG_OUT"
+    #    fi
 
     - name: Clean KernelSU and Hook
       shell: bash
