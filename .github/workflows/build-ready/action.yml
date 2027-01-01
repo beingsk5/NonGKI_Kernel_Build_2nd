@@ -38,33 +38,33 @@ runs:
           exit 1
         fi
 
-    - name: Get Packing Tools
-      shell: bash
-      run: |
-        set -euo pipefail
+    #- name: Get Packing Tools
+    #  shell: bash
+    #  run: |
+    #    set -euo pipefail
 
-        if [[ "${PACK_METHOD:-}" != "AnyKernel3" && "${PACK_METHOD:-}" != "MKBOOTIMG" ]]; then
-          echo "::error::Unsupported or missing PACK_METHOD: '${PACK_METHOD:-}'."
-          exit 1
-        fi
+    #    if [[ "${PACK_METHOD:-}" != "AnyKernel3" && "${PACK_METHOD:-}" != "MKBOOTIMG" ]]; then
+    #      echo "::error::Unsupported or missing PACK_METHOD: '${PACK_METHOD:-}'."
+    #      exit 1
+    #    fi
 
-        if [[ "$PACK_METHOD" == "AnyKernel3" ]]; then
-          cd "$GITHUB_WORKSPACE/device_kernel"
-          if [[ -d "AnyKernel3" ]]; then
-            echo "[+] Found AnyKernel3 in Kernel!"
-          else
-            git clone "$AK3_SOURCE" -b "$AK3_BRANCH" AnyKernel3 --depth=1
-          fi
-        fi
+     #   if [[ "$PACK_METHOD" == "AnyKernel3" ]]; then
+     #     cd "$GITHUB_WORKSPACE/device_kernel"
+     #     if [[ -d "AnyKernel3" ]]; then
+     #       echo "[+] Found AnyKernel3 in Kernel!"
+     #     else
+     #       git clone "$AK3_SOURCE" -b "$AK3_BRANCH" AnyKernel3 --depth=1
+     #     fi
+     #   fi
 
-        if [[ "$PACK_METHOD" == "MKBOOTIMG" || "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
-          cd "$GITHUB_WORKSPACE"
-          git clone https://android.googlesource.com/platform/system/tools/mkbootimg "$GITHUB_WORKSPACE/mkboottools" -b main-kernel-build-2024 --depth=1
-          "$CURLX" "$BOOT_SOURCE" "$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
-          echo "[+] Downloaded mkbootimg tools and boot image successfully!"
-        fi
+     #   if [[ "$PACK_METHOD" == "MKBOOTIMG" || "${DEFCONFIG_FROM_BOOT:-}" == "true" ]]; then
+     #     cd "$GITHUB_WORKSPACE"
+     #     git clone https://android.googlesource.com/platform/system/tools/mkbootimg "$GITHUB_WORKSPACE/mkboottools" -b main-kernel-build-2024 --depth=1
+     #     "$CURLX" "$BOOT_SOURCE" "$GITHUB_WORKSPACE/boot_source_${DEVICE_NAME}.img"
+     #     echo "[+] Downloaded mkbootimg tools and boot image successfully!"
+     #   fi
 
-        echo "PACK_METHOD=${PACK_METHOD}" >> "$GITHUB_ENV"
+     #   echo "PACK_METHOD=${PACK_METHOD}" >> "$GITHUB_ENV"
 
     - name: Get DEFCONFIG
       if: env.DEFCONFIG_SOURCE != '' || env.DEFCONFIG_FROM_BOOT == 'true' || env.DEFCONFIG_ORIGIN_IMAGE != ''
