@@ -260,16 +260,25 @@ jobs:
 
          mkdir -p tmp/modules/vendor/lib/modules/
 
+         STRIP_MODULES="false"
+         if [ "${{ inputs.config_debug_info }}" = "enable" ]; then
+           STRIP_MODULES="true"
+         fi
+
          find out/ -type f -name "*.ko" | while IFS= read -r module; do
          filename=$(basename "$module")
 
          if [ "$filename" = "wlan.ko" ]; then
          echo "Renaming wlan.ko → qca_cld3_wlan.ko"
          cp -v "$module" tmp/modules/vendor/lib/modules/qca_cld3_wlan.ko
-         llvm-strip --strip-debug "tmp/modules/vendor/lib/modules/qca_cld3_wlan.ko" 2>/dev/null || true
+         if [ "$STRIP_MODULES" = "true" ]; then
+           llvm-strip --strip-debug "tmp/modules/vendor/lib/modules/qca_cld3_wlan.ko" 2>/dev/null || true
+         fi
          else
          cp -v "$module" tmp/modules/vendor/lib/modules/
-         llvm-strip --strip-debug "tmp/modules/vendor/lib/modules/$filename" 2>/dev/null || true
+         if [ "$STRIP_MODULES" = "true" ]; then
+           llvm-strip --strip-debug "tmp/modules/vendor/lib/modules/$filename" 2>/dev/null || true
+         fi
          fi
          done
 
